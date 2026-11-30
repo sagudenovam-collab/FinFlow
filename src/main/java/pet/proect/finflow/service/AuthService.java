@@ -29,6 +29,17 @@ public class AuthService {
         user.setCreatedAt(OffsetDateTime.now());
         return userRepository.save(user);
     }
+    public User login(String email, String rawPassword){
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+
+        if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
+        return user;
+    }
+
+
 
 
 }
