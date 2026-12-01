@@ -6,18 +6,23 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import pet.proect.finflow.dto.AuthResponse;
 import pet.proect.finflow.dto.LoginRequest;
 import pet.proect.finflow.dto.RegisterRequest;
 import pet.proect.finflow.dto.UserResponse;
 import pet.proect.finflow.entity.User;
 import pet.proect.finflow.service.AuthService;
+import pet.proect.finflow.service.JwtService;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService authService;
-    public AuthController(AuthService authService){
-        this.authService=authService;
+    private final JwtService jwtService;
+
+    public AuthController(AuthService authService, JwtService jwtService){
+        this.authService = authService;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("/register")
@@ -41,17 +46,20 @@ public class AuthController {
                 .body(response);
     }
     @PostMapping("/login")
-    public ResponseEntity<UserResponse> login(@RequestBody LoginRequest request){
+    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request){
         User user = authService.login(
                 request.email(),
                 request.password()
         );
+        String token = jwtService.generateToken(user);
 
-        UserResponse response = new UserResponse(
+        UserResponse userResponse = new UserResponse(
                 user.getId(),
                 user.getEmail(),
                 user.getRole()
+
         );
+        AuthResponse response = new AuthResponse(token, userResponse);
 
         return ResponseEntity
                 .ok()

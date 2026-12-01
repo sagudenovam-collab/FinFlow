@@ -4,7 +4,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5433/finflow
     username: finflow
-    password: finflow_password
+    password: ${DB_PASSWORD}
 
   flyway:
     enabled: true
