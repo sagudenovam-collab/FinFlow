@@ -1,6 +1,5 @@
 package pet.proect.finflow.config;
 
-import io.jsonwebtoken.Jwt;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
