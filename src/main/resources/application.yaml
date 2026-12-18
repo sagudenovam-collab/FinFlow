@@ -5,9 +5,14 @@ spring:
     url: jdbc:postgresql://localhost:5433/finflow
     username: finflow
     password: ${DB_PASSWORD}
-
   flyway:
     enabled: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
 jwt:
   secret: ${JWT_SECRET}
   expiration-ms: ${JWT_EXPIRATION_MS:3600000}

@@ -6,12 +6,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import pet.proect.finflow.entity.Account;
+import pet.proect.finflow.entity.OutboxEvent;
 import pet.proect.finflow.entity.Transaction;
 import pet.proect.finflow.dto.TransferRequest;
 import pet.proect.finflow.repository.AccountRepository;
+import pet.proect.finflow.repository.OutboxEventRepository;
 import pet.proect.finflow.repository.TransactionRepository;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,13 +26,19 @@ public class TransferExecutor {
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final OutboxEventRepository outboxEventRepository;
+    private final ObjectMapper objectMapper;
 
     public TransferExecutor(
             AccountRepository accountRepository,
-            TransactionRepository transactionRepository
+            TransactionRepository transactionRepository,
+            OutboxEventRepository outboxEventRepository,
+            ObjectMapper objectMapper
     ) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.outboxEventRepository = outboxEventRepository;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
@@ -121,8 +133,30 @@ public class TransferExecutor {
         transaction.setCurrency(fromAccount.getCurrency());
         transaction.setStatus("SUCCESS");
         transaction.setIdempotencyKey(request.idempotencyKey());
+// 13. Сохраняем транзакцию
+        transaction = transactionRepository.save(transaction);
+// 14. Создаём данные для события
+        Map<String, Object> payload= new HashMap<>();
 
-        // 13. Сохраняем транзакцию
-        return transactionRepository.save(transaction);
+        payload.put("transactionId", transaction.getId());
+        payload.put("fromAccountId", fromAccount.getId());
+        payload.put("toAccountId", toAccount.getId());
+        payload.put("amount", transaction.getAmount());
+        payload.put("currency", transaction.getCurrency());
+// 15. Превращаем Map в JSON
+        String jsonPayload;
+        try{
+            jsonPayload = objectMapper.writeValueAsString(payload);
+        } catch (JacksonException e){
+            throw new IllegalStateException("Failed to serialize transfer event", e);
+        }
+// 16. Создаём OutboxEvent
+        OutboxEvent outboxEvent = new OutboxEvent();
+        outboxEvent.setEventType("transfer.completed");
+        outboxEvent.setPayload(jsonPayload);
+// 17. Сохраняем событие
+        outboxEventRepository.save(outboxEvent);
+
+        return transaction;
     }
 }
